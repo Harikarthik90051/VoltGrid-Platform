@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltGrid Infrastructure - EV Charging & Grid Load Balancing</title>
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i class="fa-solid fa-bolt text-slate-950 text-xl font-bold"></i>
+        </div>
+        <div>
+          <span class="text-xl font-black tracking-wider bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">VoltGrid</span>
+          <span class="text-xs text-slate-400 ml-1 block font-mono">Infrastructure Platform</span>
+        </div>
+      </div>
+
+      <!-- Navigation tabs -->
+      <nav class="hidden md:flex items-center space-x-1" id="navTabs">
+        <button onclick="switchTab('stations')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition active-tab" data-tab="stations">
+          <i class="fa-solid fa-charging-station mr-2"></i>Stations
+        </button>
+        <button onclick="switchTab('sessions')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white" data-tab="sessions">
+          <i class="fa-solid fa-car mr-2"></i>My Sessions
+        </button>
+        <button onclick="switchTab('billing')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white" data-tab="billing">
+          <i class="fa-solid fa-file-invoice-dollar mr-2"></i>Invoices
+        </button>
+        <button onclick="switchTab('grid-admin')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-amber-400 hover:text-amber-300" data-tab="grid-admin">
+          <i class="fa-solid fa-network-wired mr-2"></i>Grid Balancer & Admin
+        </button>
+      </nav>
+
+      <!-- User & Auth Area -->
+      <div class="flex items-center space-x-3" id="authArea">
+        <a href="PS046_VoltGrid_Platform_Source.zip" download class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs flex items-center transition shadow-lg shadow-cyan-600/20" title="Download Source ZIP">
+          <i class="fa-solid fa-download mr-1.5"></i>Download ZIP
+        </a>
+        <div id="userInfo" class="hidden items-center space-x-2">
+          <div class="text-right">
+            <div id="userDisplayName" class="text-xs font-semibold text-white">Kunduru Hari Karthik</div>
+            <div id="userRoleBadge" class="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 inline-block">CUSTOMER</div>
+          </div>
+          <button onclick="logout()" class="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition" title="Logout">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+        <button id="loginBtn" onclick="openLoginModal()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/25">
+          <i class="fa-solid fa-user mr-2"></i>Sign In
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status Bar Banner -->
+  <div class="bg-slate-800/60 border-b border-slate-700/50 py-2 px-4 text-xs">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-slate-300 font-mono">
+      <div class="flex items-center space-x-4">
+        <span><i class="fa-solid fa-circle text-emerald-400 text-[10px] mr-1.5 animate-pulse"></i>Gateway: <strong class="text-white">Port 8080</strong></span>
+        <span><i class="fa-solid fa-circle text-emerald-400 text-[10px] mr-1.5"></i>Eureka: <strong class="text-white">Port 8761</strong></span>
+        <span><i class="fa-solid fa-layer-group text-cyan-400 mr-1.5"></i>Services: <strong class="text-white">5 Active</strong></span>
+      </div>
+      <div class="text-slate-400">
+        PS046 · Distributed EV Charging & Grid Load Balancing
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- 1. STATIONS TAB -->
+    <section id="tab-stations" class="tab-content block">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 gap-4 border-b border-slate-800">
+        <div>
+          <h1 class="text-2xl font-black text-white tracking-tight">Available EV Charging Stations</h1>
+          <p class="text-slate-400 text-sm mt-1">Discover stations, check real-time slot availability, power capacities, and book charging slots.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-500 text-sm"></i>
+            <input type="text" id="stationSearch" placeholder="Filter by city (e.g. Hyderabad)..." onkeyup="filterStations()"
+                   class="bg-slate-800/80 border border-slate-700 pl-9 pr-4 py-2 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-64 transition" />
+          </div>
+          <button onclick="loadStations()" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Refresh">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Station Cards Grid -->
+      <div id="stationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 mt-6">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- 2. SESSIONS TAB -->
+    <section id="tab-sessions" class="tab-content hidden">
+      <div class="flex items-center justify-between pb-6 border-b border-slate-800">
+        <div>
+          <h1 class="text-2xl font-black text-white tracking-tight">My Charging Sessions & Telemetry</h1>
+          <p class="text-slate-400 text-sm mt-1">Monitor active charging, power draw, energy counter simulation, and lifecycle status.</p>
+        </div>
+        <button onclick="loadUserSessions()" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Refresh">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+      </div>
+
+      <!-- Active Session Highlights -->
+      <div id="activeSessionCard" class="mt-6 hidden">
+        <!-- Highlight card for session in CHARGING status -->
+      </div>
+
+      <!-- Session History Table -->
+      <div class="mt-8 bg-slate-950/60 rounded-xl border border-slate-800 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 font-semibold text-slate-200 flex justify-between items-center">
+          <span>Charging History</span>
+          <span id="sessionCountBadge" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono">0 sessions</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-900/80 text-xs uppercase text-slate-400 font-mono border-b border-slate-800">
+              <tr>
+                <th class="px-6 py-3">Session ID</th>
+                <th class="px-6 py-3">Station</th>
+                <th class="px-6 py-3">Vehicle</th>
+                <th class="px-6 py-3">Power (Allocated)</th>
+                <th class="px-6 py-3">Energy (kWh)</th>
+                <th class="px-6 py-3">Status</th>
+                <th class="px-6 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="sessionsTableBody" class="divide-y divide-slate-800">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BILLING TAB -->
+    <section id="tab-billing" class="tab-content hidden">
+      <div class="flex items-center justify-between pb-6 border-b border-slate-800">
+        <div>
+          <h1 class="text-2xl font-black text-white tracking-tight">Invoices & Settlement</h1>
+          <p class="text-slate-400 text-sm mt-1">Review calculated charging charges, tax receipts, and complete mock payments.</p>
+        </div>
+        <button onclick="loadUserBills()" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Refresh">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+      </div>
+
+      <div id="billsContainer" class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- 4. GRID LOAD BALANCING & ADMIN TAB -->
+    <section id="tab-grid-admin" class="tab-content hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 gap-4 border-b border-slate-800">
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-2xl font-black text-white tracking-tight">Grid Load Balancing & Operator Console</h1>
+            <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-mono font-bold">FEATURE 06 & 07</span>
+          </div>
+          <p class="text-slate-400 text-sm mt-1">Monitor real-time transformer limits, electrical demand, safe power throttling, and station management.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <button onclick="openAddStationModal()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+            <i class="fa-solid fa-plus mr-1.5"></i>Add Station
+          </button>
+          <button onclick="loadGridStatus()" class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Refresh">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Platform KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5">
+          <div class="text-slate-400 text-xs font-mono uppercase">Total Revenue Settled</div>
+          <div id="statRevenue" class="text-2xl font-black text-emerald-400 mt-2">₹0.00</div>
+          <div class="text-[11px] text-slate-500 mt-1">Processed across microservices</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5">
+          <div class="text-slate-400 text-xs font-mono uppercase">Total Energy Billed</div>
+          <div id="statEnergy" class="text-2xl font-black text-cyan-400 mt-2">0.0 kWh</div>
+          <div class="text-[11px] text-slate-500 mt-1">Simulated electrical output</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5">
+          <div class="text-slate-400 text-xs font-mono uppercase">Active Stations</div>
+          <div id="statStationsCount" class="text-2xl font-black text-amber-400 mt-2">4 Stations</div>
+          <div class="text-[11px] text-slate-500 mt-1">Grid connected hubs</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-5">
+          <div class="text-slate-400 text-xs font-mono uppercase">Grid Balancing Engine</div>
+          <div class="text-2xl font-black text-white mt-2 flex items-center">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 mr-2 animate-ping"></span> ONLINE
+          </div>
+          <div class="text-[11px] text-emerald-400/80 mt-1">Adaptive Load Shedding Ready</div>
+        </div>
+      </div>
+
+      <!-- Real-Time Grid Load Monitoring Section -->
+      <div class="mt-8">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-white flex items-center">
+            <i class="fa-solid fa-gauge-high text-cyan-400 mr-2"></i>Live Substation Electrical Capacity Monitors
+          </h2>
+          <span class="text-xs text-slate-400 font-mono">Formula: Remaining Capacity = Power Limit - Current Load</span>
+        </div>
+        <div id="gridMonitorsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500 bg-slate-950">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>VoltGrid Infrastructure Platform · Project PS046 · K L University</div>
+      <div>Student: <span class="text-slate-300 font-semibold">Kunduru Hari Karthik</span> (ID: <span class="font-mono text-emerald-400">2400090051</span>)</div>
+    </div>
+  </footer>
+
+  <!-- MODALS -->
+
+  <!-- 1. LOGIN / REGISTER MODAL -->
+  <div id="loginModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+      <button onclick="closeModal('loginModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="flex items-center space-x-2 mb-6">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-bold">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <h2 id="authModalTitle" class="text-xl font-bold text-white">Sign In to VoltGrid</h2>
+      </div>
+
+      <!-- Quick Account Switcher Pills for convenience -->
+      <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 mb-5">
+        <div class="text-[11px] font-mono text-slate-400 mb-2">QUICK DEMO ACCOUNTS:</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button onclick="fillAuthCredentials('karthik@voltgrid.com', 'karthik123')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-left text-slate-200 transition">
+            <span class="font-bold text-emerald-400 block">Customer</span>
+            <span class="text-[10px] text-slate-400">karthik@voltgrid.com</span>
+          </button>
+          <button onclick="fillAuthCredentials('admin@voltgrid.com', 'admin123')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-left text-slate-200 transition">
+            <span class="font-bold text-amber-400 block">Admin</span>
+            <span class="text-[10px] text-slate-400">admin@voltgrid.com</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="registerNameGroup" class="hidden">
+          <label class="block text-xs font-mono text-slate-400 mb-1">FULL NAME</label>
+          <input type="text" id="authName" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" placeholder="John Doe" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">EMAIL ADDRESS</label>
+          <input type="email" id="authEmail" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" placeholder="name@example.com" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">PASSWORD</label>
+          <input type="password" id="authPassword" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" placeholder="••••••••" />
+        </div>
+
+        <div id="registerRoleGroup" class="hidden">
+          <label class="block text-xs font-mono text-slate-400 mb-1">ROLE</label>
+          <select id="authRole" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="ROLE_CUSTOMER">Customer (EV Owner)</option>
+            <option value="ROLE_ADMIN">Administrator (Grid Operator)</option>
+          </select>
+        </div>
+
+        <div id="authAlert" class="hidden p-3 rounded-lg text-xs font-mono"></div>
+
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-4 text-center text-xs text-slate-400">
+        <span id="authTogglePrompt">Don't have an account?</span>
+        <button type="button" onclick="toggleAuthMode()" id="authToggleBtn" class="text-emerald-400 hover:underline font-bold ml-1">
+          Register now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BOOK SLOT MODAL -->
+  <div id="bookingModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative">
+      <button onclick="closeModal('bookingModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="flex items-center space-x-2 mb-4">
+        <i class="fa-solid fa-calendar-check text-emerald-400 text-xl"></i>
+        <h2 class="text-xl font-bold text-white">Book Charging Slot</h2>
+      </div>
+
+      <div id="bookingStationSummary" class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 mb-5 text-sm">
+        <!-- Rendered station summary -->
+      </div>
+
+      <form id="bookingForm" onsubmit="handleBookingSubmit(event)" class="space-y-4">
+        <input type="hidden" id="bookStationId" />
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">VEHICLE TYPE</label>
+          <select id="bookVehicleType" onchange="updateDefaultPowerDemand()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="FOUR_WHEELER">Electric Car / SUV (Fast DC ~50 kW)</option>
+            <option value="TWO_WHEELER">Electric 2-Wheeler / Scooter (~7.4 kW)</option>
+            <option value="COMMERCIAL_BUS">Electric Bus / Commercial (~120 kW)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">VEHICLE NUMBER / PLATE</label>
+          <input type="text" id="bookVehicleNumber" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 uppercase font-mono" placeholder="AP 28 AB 1234" value="AP 28 EV 2026" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">REQUESTED POWER DEMAND (kW)</label>
+          <input type="number" id="bookRequestedPower" step="0.1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono" value="50.0" />
+          <p class="text-[11px] text-slate-500 mt-1">Our dynamic Grid Load Balancer ensures allocation without overloading local transformer capacity.</p>
+        </div>
+
+        <div id="bookingAlert" class="hidden p-3 rounded-lg text-xs font-mono"></div>
+
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+          Confirm Reservation
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. ADD STATION MODAL (ADMIN) -->
+  <div id="addStationModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative">
+      <button onclick="closeModal('addStationModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+
+      <div class="flex items-center space-x-2 mb-4">
+        <i class="fa-solid fa-plus-circle text-emerald-400 text-xl"></i>
+        <h2 class="text-xl font-bold text-white">Add New EV Station</h2>
+      </div>
+
+      <form id="addStationForm" onsubmit="handleAddStationSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">STATION NAME</label>
+          <input type="text" id="newStationName" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" placeholder="VoltGrid Hub - Banjara Hills" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">CITY / LOCATION</label>
+            <input type="text" id="newStationLocation" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" placeholder="Hyderabad" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">CHARGER TYPE</label>
+            <select id="newStationChargerType" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="FAST_DC_150KW">Fast DC 150 kW</option>
+              <option value="ULTRA_FAST_240KW">Ultra-Fast 240 kW</option>
+              <option value="FAST_DC_50KW">Fast DC 50 kW</option>
+              <option value="AC_LEVEL_2_22KW">AC Level 2 (22 kW)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1">ADDRESS</label>
+          <input type="text" id="newStationAddress" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" placeholder="Road No 12, Banjara Hills" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">TOTAL SLOTS</label>
+            <input type="number" id="newStationSlots" required min="1" max="50" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono" value="6" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">PRICE / kWh (₹)</label>
+            <input type="number" id="newStationPrice" required step="0.5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono" value="18.5" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">CAPACITY (kW)</label>
+            <input type="number" id="newStationCapacity" required step="1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono" value="150" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+          Create Station
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

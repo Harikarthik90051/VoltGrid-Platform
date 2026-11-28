@@ -1,0 +1,184 @@
+{
+	"info": {
+		"_postman_id": "voltgrid-ps046-collection-2026",
+		"name": "VoltGrid Platform - PS046 APIs",
+		"description": "Postman Collection for PS046: Distributed EV Charging Station & Grid Load Balancing Platform (K L University)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "01 - API Gateway Routes (Port 8080)",
+			"item": [
+				{
+					"name": "Get All Stations (via Gateway)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/api/stations",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "stations"]
+						}
+					}
+				},
+				{
+					"name": "Customer Login (via Gateway)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"karthik@voltgrid.com\",\n    \"password\": \"karthik123\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8080/api/users/login",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "users", "login"]
+						}
+					}
+				},
+				{
+					"name": "Book Charging Slot (via Gateway)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": 2,\n    \"userName\": \"Kunduru Hari Karthik\",\n    \"stationId\": 1,\n    \"vehicleType\": \"FOUR_WHEELER\",\n    \"vehicleNumber\": \"AP 28 EV 2026\",\n    \"requestedPowerKw\": 50.0\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8080/api/sessions/book",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "sessions", "book"]
+						}
+					}
+				},
+				{
+					"name": "Start Charging (Grid Balancer Evaluates)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/api/sessions/1/start",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "sessions", "1", "start"]
+						}
+					}
+				},
+				{
+					"name": "Simulate Meter Pulse (+5 kWh)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/api/sessions/1/meter?kwh=5.0",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "sessions", "1", "meter"],
+							"query": [
+								{
+									"key": "kwh",
+									"value": "5.0"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Stop Charging & Auto-Invoice",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/api/sessions/1/stop",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "sessions", "1", "stop"]
+						}
+					}
+				},
+				{
+					"name": "Settle Invoice Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentMethod\": \"UPI\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8080/api/bills/1/pay",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "bills", "1", "pay"]
+						}
+					}
+				},
+				{
+					"name": "Live Grid Load Matrix",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/api/sessions/grid-load",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "sessions", "grid-load"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "02 - Discovery Server (Eureka)",
+			"item": [
+				{
+					"name": "Eureka Registered Applications JSON",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8761/eureka/apps",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8761",
+							"path": ["eureka", "apps"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
